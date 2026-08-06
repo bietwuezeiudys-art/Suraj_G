@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Reels — Daily Conversation Vocabulary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14181A;
+    --paper:#EFE6D0;
+    --gold:#C79A3E;
+    --dim:#9AA3A0;
+    --accent:#C79A3E;
+    --accent-dim:#8E6E2A;
+    --live-accent:#C79A3E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overflow:hidden; background:var(--bg);}
+  body{font-family:'Source Sans 3', sans-serif; color:var(--paper); transition:background-color 0.7s ease;}
+
+  /* Mode-specific typographic personality */
+  body.theme-professional .word{letter-spacing:-0.5px;}
+  body.theme-professional .catchip{letter-spacing:2px;}
+  body.theme-professional .title{letter-spacing:1px;}
+  body.theme-flirty .word{font-style:italic;}
+  body.theme-flirty .example{font-family:'Fraunces', serif; font-style:italic;}
+  body.theme-daily .word{letter-spacing:0.2px;}
+
+  #topbar{
+    position:fixed; top:0; left:0; right:0; z-index:20;
+    display:flex; flex-direction:column; gap:0;
+    padding:14px 18px; background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0));
+    pointer-events:none;
+    box-shadow:0 1px 0 var(--live-accent);
+    transition:box-shadow 0.6s ease;
+  }
+  #topbar .title{font-family:'Fraunces', serif; font-weight:700; font-size:16px; letter-spacing:0.3px;}
+  #topbar .title span{color:var(--gold);}
+  #topbar .row1{display:flex; align-items:center; justify-content:space-between;}
+  #topbar .row1-right{display:flex; align-items:center; gap:10px; pointer-events:auto;}
+  #topbar .stats{font-size:12px; color:var(--dim); cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
+  .iconbtn{
+    background:rgba(0,0,0,0.4); border:1px solid var(--accent); color:var(--paper);
+    width:30px; height:30px; border-radius:50%; font-size:15px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    transition:transform 0.2s, border-color 0.6s;
+  }
+  .iconbtn.spin{animation:spin 0.6s ease;}
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .modes{
+    display:flex; gap:8px; margin-top:10px; overflow-x:auto; pointer-events:auto; padding-bottom:2px;
+  }
+  .modes::-webkit-scrollbar{display:none;}
+  .mode-pill{
+    flex-shrink:0; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15);
+    color:var(--paper); padding:6px 14px; border-radius:20px; font-size:12px; cursor:pointer;
+    white-space:nowrap; transition:all 0.15s;
+  }
+  .mode-pill.active{background:var(--accent); color:#161616; border-color:var(--accent); font-weight:700;}
+
+  #savedPanel{
+    position:fixed; inset:0; z-index:50; background:rgba(10,12,13,0.97);
+    display:none; flex-direction:column; padding:20px;
+    overflow-y:auto;
+  }
+  #savedPanel.open{display:flex;}
+  #savedPanel .sp-head{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;
+  }
+  #savedPanel .sp-head h2{font-family:'Fraunces', serif; font-size:20px;}
+  #savedPanel .sp-close{
+    background:none; border:1px solid var(--dim); color:var(--paper); border-radius:20px;
+    padding:6px 14px; font-size:13px; cursor:pointer;
+  }
+  .saved-item{
+    background:rgba(255,255,255,0.05); border-radius:8px; padding:14px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .saved-item .si-w{font-family:'Fraunces', serif; font-weight:700; font-size:18px;}
+  .saved-item .si-m{font-size:13px; color:rgba(239,230,208,0.75); margin-top:3px;}
+  .saved-item .si-remove{
+    background:none; border:none; color:#E4572E; font-size:20px; cursor:pointer; flex-shrink:0;
+  }
+  .saved-empty{color:var(--dim); font-size:14px; text-align:center; margin-top:60px;}
+
+  #feed{
+    height:100%; overflow-y:scroll; scroll-snap-type:y mandatory;
+    scroll-behavior:smooth;
+  }
+  #feed::-webkit-scrollbar{display:none;}
+
+  .card{
+    height:100%; width:100%; scroll-snap-align:start; scroll-snap-stop:always;
+    display:flex; align-items:flex-end; justify-content:center;
+    position:relative; overflow:hidden;
+    padding:0 22px 90px;
+  }
+  .card .bg{
+    position:absolute; inset:0; z-index:0;
+    transform:scale(1.1);
+    transition:transform 1.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .card.visible .bg{ transform:scale(1); }
+  .icon-motif{
+    position:absolute; inset:0; z-index:0;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0.16; pointer-events:none;
+    transform:scale(1.15) rotate(var(--icon-rot, 0deg));
+    transition:transform 1.6s cubic-bezier(0.16,1,0.3,1), opacity 1s ease;
+  }
+  .card.visible .icon-motif{ transform:scale(1) rotate(var(--icon-rot, 0deg)); opacity:0.2; }
+  .icon-motif svg{ width:62%; max-width:340px; height:auto; stroke:#fff; fill:none; stroke-width:1.3; }
+  .icon-motif svg .filled{ fill:#fff; stroke:none; }
+  .card .grain{
+    position:absolute; inset:0; z-index:1;
+    background:radial-gradient(circle at 50% 20%, rgba(255,255,255,0.06), transparent 60%);
+  }
+  /* Mood-specific atmospheric textures — each evokes the word's emotional register */
+  .mood-ro .grain{ background-image: radial-gradient(circle at 22% 28%, rgba(255,255,255,0.18) 0%, transparent 7%), radial-gradient(circle at 75% 55%, rgba(255,255,255,0.14) 0%, transparent 6%), radial-gradient(circle at 45% 82%, rgba(255,255,255,0.12) 0%, transparent 5%), radial-gradient(circle at 85% 20%, rgba(255,255,255,0.1) 0%, transparent 5%); }
+  .mood-me .grain{ background-image: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.05), transparent 70%); backdrop-filter:saturate(0.7); }
+  .mood-ch .grain{ background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 13px); }
+  .mood-ca .grain{ background-image: radial-gradient(circle at 28% 72%, rgba(255,255,255,0.09), transparent 50%), radial-gradient(circle at 72% 24%, rgba(255,255,255,0.07), transparent 45%); }
+  .mood-jo .grain{ background-image: radial-gradient(circle, rgba(255,255,255,0.35) 1.5px, transparent 1.5px); background-size:28px 28px; }
+  .mood-sh .grain{ background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size:34px 34px; }
+  .mood-my .grain{ background-image: radial-gradient(circle at 62% 30%, rgba(200,160,255,0.16), transparent 40%), radial-gradient(circle at 22% 76%, rgba(140,90,220,0.13), transparent 35%); }
+  .mood-wa .grain{ background-image: radial-gradient(circle at 50% 62%, rgba(255,214,160,0.2), transparent 55%); }
+  .mood-te .grain{ background-image: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(0,0,0,0.5) 100%), linear-gradient(180deg, rgba(190,40,30,0.14), transparent 55%); }
+  .card .inner{
+    position:relative; z-index:2; width:100%; max-width:480px;
+    opacity:0; transform:translateY(24px);
+    transition:opacity 0.5s ease, transform 0.5s ease;
+  }
+  .card.visible .inner{ opacity:1; transform:translateY(0); }
+
+  .catchip{
+    display:inline-block; font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    font-weight:700; padding:4px 10px; border-radius:20px; background:rgba(0,0,0,0.35);
+    margin-bottom:14px;
+  }
+  .word{
+    font-family:'Fraunces', serif; font-weight:700; font-size:clamp(38px, 11vw, 58px);
+    line-height:1.02; text-shadow:0 2px 18px rgba(0,0,0,0.4);
+  }
+  .pos{font-size:13px; font-style:italic; color:rgba(239,230,208,0.75); margin-top:4px;}
+  .meaning{font-size:18px; line-height:1.45; margin-top:14px; font-weight:500;}
+  .hindi{font-size:15px; color:rgba(239,230,208,0.8); margin-top:8px;}
+  .example{
+    margin-top:16px; font-size:14.5px; font-style:italic; color:rgba(239,230,208,0.85);
+    border-left:2px solid rgba(239,230,208,0.4); padding-left:10px;
+  }
+  .syn{margin-top:14px; display:flex; flex-wrap:wrap; gap:6px;}
+  .syn span{
+    background:rgba(0,0,0,0.35); padding:4px 10px; border-radius:14px; font-size:12px;
+  }
+
+  .side{
+    position:absolute; right:14px; bottom:110px; z-index:3;
+    display:flex; flex-direction:column; align-items:center; gap:20px;
+  }
+  .heart{
+    background:none; border:none; font-size:28px; cursor:pointer; color:rgba(239,230,208,0.55);
+    transition:transform 0.15s, color 0.15s;
+  }
+  .heart.on{color:#E4572E; transform:scale(1.15);}
+  .counter{font-size:11px; color:var(--dim); text-align:center; margin-top:-10px;}
+
+  .hint{
+    position:fixed; bottom:26px; left:0; right:0; z-index:15; text-align:center;
+    font-size:12px; color:var(--dim); pointer-events:none;
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:0.5;} 50%{opacity:1;} }
+  .hint.hide{display:none;}
+
+  .progress{
+    position:fixed; top:0; left:0; right:0; height:2px; z-index:25; background:rgba(255,255,255,0.08);
+  }
+  .progress .bar{height:100%; background:var(--live-accent); width:0%; transition:width 0.2s, background 0.6s ease;}
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<div id="topbar">
+  <div class="row1">
+    <div class="title">Word <span>Reels</span></div>
+    <div class="row1-right">
+      <button class="iconbtn" id="refreshBtn" title="Refresh feed">⟳</button>
+      <div class="stats" id="statsEl">0 words scrolled</div>
+    </div>
+  </div>
+  <div class="modes" id="modesRow"></div>
+</div>
+<div id="feed"></div>
+<div class="hint" id="scrollHint">↑ scroll for more words</div>
+
+<div id="savedPanel">
+  <div class="sp-head">
+    <h2>Saved Words</h2>
+    <button class="sp-close" id="closeSaved">Close ✕</button>
+  </div>
+  <div id="savedList"></div>
+</div>
+
+<script>
+const DAILY_WORDS = [
+// FEELINGS & REACTIONS
+{w:"overwhelmed",p:"adj.",m:"Feeling like you have more than you can handle emotionally or mentally.",h:"अभिभूत/परेशान",e:"I'm feeling a bit overwhelmed with all this work.",c:"fr",s:["swamped","stressed"]},
+{w:"exhausted",p:"adj.",m:"Extremely tired, drained of energy.",h:"थका हुआ",e:"I'm exhausted after that long meeting.",c:"fr",s:["drained","worn out"]},
+{w:"thrilled",p:"adj.",m:"Extremely happy and excited.",h:"रोमांचित",e:"I'm thrilled about the new job offer!",c:"fr",s:["ecstatic","delighted"]},
+{w:"ecstatic",p:"adj.",m:"Feeling or expressing overwhelming happiness.",h:"अत्यंत प्रसन्न",e:"She was ecstatic when she heard the news.",c:"fr",s:["thrilled","elated"]},
+{w:"relieved",p:"adj.",m:"Reassured and no longer anxious.",h:"राहत महसूस करना",e:"I was so relieved when the results came back fine.",c:"fr",s:["reassured","comforted"]},
+{w:"nostalgic",p:"adj.",m:"Feeling a sentimental longing for the past.",h:"पुरानी यादों में डूबा",e:"This song makes me feel nostalgic about college.",c:"fr",s:["sentimental","wistful"]},
+{w:"bittersweet",p:"adj.",m:"Both pleasant and painful at the same time.",h:"मिश्रित भावनाओं वाला",e:"Graduation day was bittersweet — happy but sad too.",c:"fr",s:["poignant","mixed"]},
+{w:"surreal",p:"adj.",m:"So strange it feels dreamlike, hard to believe.",h:"अवास्तविक",e:"Meeting my favorite actor felt completely surreal.",c:"fr",s:["dreamlike","unreal"]},
+{w:"awkward",p:"adj.",m:"Causing embarrassment or a lack of ease.",h:"अजीब/असहज",e:"There was an awkward silence after his comment.",c:"fr",s:["uncomfortable","clumsy"]},
+{w:"embarrassed",p:"adj.",m:"Feeling self-conscious, ashamed, or awkward.",h:"शर्मिंदा",e:"I was so embarrassed when I forgot his name.",c:"fr",s:["ashamed","humiliated"]},
+{w:"frustrated",p:"adj.",m:"Feeling upset because you can't achieve or change something.",h:"निराश",e:"He was frustrated with the slow internet.",c:"fr",s:["annoyed","irritated"]},
+{w:"irritated",p:"adj.",m:"Feeling annoyed, especially at something repeated.",h:"चिड़चिड़ा",e:"She got irritated by the constant noise.",c:"fr",s:["annoyed","aggravated"]},
+{w:"anxious",p:"adj.",m:"Feeling worried or nervous about something.",h:"चिंतित",e:"I'm a bit anxious about the interview tomorrow.",c:"fr",s:["worried","nervous"]},
+{w:"restless",p:"adj.",m:"Unable to stay still or relaxed, feeling uneasy.",h:"बेचैन",e:"He felt restless waiting for the results.",c:"fr",s:["uneasy","fidgety"]},
+{w:"homesick",p:"adj.",m:"Feeling a longing for home while away.",h:"घर की याद आना",e:"She felt homesick during her first week abroad.",c:"fr",s:["longing","wistful"]},
+{w:"heartbroken",p:"adj.",m:"Overwhelmed with grief or disappointment.",h:"दिल टूटा हुआ",e:"He was heartbroken after the breakup.",c:"fr",s:["devastated","crushed"]},
+{w:"grateful",p:"adj.",m:"Feeling or showing thankfulness.",h:"आभारी",e:"I'm really grateful for your help.",c:"fr",s:["thankful","appreciative"]},
+{w:"hopeful",p:"adj.",m:"Feeling optimistic about a future outcome.",h:"आशावान",e:"I'm hopeful things will get better soon.",c:"fr",s:["optimistic","positive"]},
+{w:"indifferent",p:"adj.",m:"Having no particular interest or concern.",h:"उदासीन",e:"He seemed indifferent to the whole situation.",c:"fr",s:["unconcerned","detached"]},
+{w:"skeptical",p:"adj.",m:"Not easily convinced; having doubts.",h:"संशयवादी",e:"I'm a bit skeptical about that offer.",c:"fr",s:["doubtful","unconvinced"]},
+
+// DESCRIBING PEOPLE
+{w:"genuine",p:"adj.",m:"Truly what it is said to be; sincere.",h:"सच्चा/वास्तविक",e:"She's a genuine friend, always honest with me.",c:"dp",s:["authentic","sincere"]},
+{w:"down-to-earth",p:"adj.",m:"Practical and sensible; not pretentious.",h:"सादा/व्यावहारिक",e:"Despite his success, he's very down-to-earth.",c:"dp",s:["grounded","practical"]},
+{w:"easygoing",p:"adj.",m:"Relaxed and tolerant in approach.",h:"सहज/आरामदायक स्वभाव",e:"She's easygoing and doesn't stress over small things.",c:"dp",s:["laid-back","relaxed"]},
+{w:"stubborn",p:"adj.",m:"Refusing to change one's mind or approach.",h:"जिद्दी",e:"He's too stubborn to admit he's wrong.",c:"dp",s:["obstinate","headstrong"]},
+{w:"arrogant",p:"adj.",m:"Having an exaggerated sense of importance.",h:"घमंडी",e:"He came across as arrogant in the meeting.",c:"dp",s:["conceited","haughty"]},
+{w:"humble",p:"adj.",m:"Not proud or arrogant; modest.",h:"विनम्र",e:"She stayed humble even after winning the award.",c:"dp",s:["modest","unassuming"]},
+{w:"blunt",p:"adj.",m:"Very direct in speech, sometimes to the point of rudeness.",h:"स्पष्ट/रूखा",e:"He's known for being blunt with feedback.",c:"dp",s:["direct","frank"]},
+{w:"considerate",p:"adj.",m:"Careful not to inconvenience or hurt others.",h:"विचारशील",e:"She's always considerate of others' feelings.",c:"dp",s:["thoughtful","caring"]},
+{w:"reliable",p:"adj.",m:"Consistently good and can be trusted.",h:"भरोसेमंद",e:"He's the most reliable person on the team.",c:"dp",s:["dependable","trustworthy"]},
+{w:"flaky",p:"adj.",m:"Unreliable, especially about plans or commitments.",h:"अस्थिर/अविश्वसनीय",e:"He's a bit flaky — he cancels plans often.",c:"dp",s:["unreliable","inconsistent"]},
+{w:"judgmental",p:"adj.",m:"Overly critical, quick to form negative opinions.",h:"आलोचनात्मक",e:"Try not to be judgmental about her choices.",c:"dp",s:["critical","opinionated"]},
+{w:"supportive",p:"adj.",m:"Giving encouragement or emotional help.",h:"सहायक",e:"My family has always been very supportive.",c:"dp",s:["encouraging","caring"]},
+{w:"ambitious",p:"adj.",m:"Having a strong desire to achieve success.",h:"महत्वाकांक्षी",e:"She's ambitious and always chasing new goals.",c:"dp",s:["driven","aspiring"]},
+{w:"laid-back",p:"adj.",m:"Relaxed and easygoing in attitude.",h:"आरामतलब",e:"He has a laid-back attitude toward deadlines.",c:"dp",s:["relaxed","chill"]},
+{w:"moody",p:"adj.",m:"Given to sudden changes in emotional state.",h:"मूडी/चिड़चिड़ा",e:"She's been a bit moody lately, probably stress.",c:"dp",s:["temperamental","unpredictable"]},
+{w:"sociable",p:"adj.",m:"Enjoying the company of others; friendly.",h:"मिलनसार",e:"He's very sociable and makes friends easily.",c:"dp",s:["outgoing","friendly"]},
+{w:"reserved",p:"adj.",m:"Slow to reveal emotions or opinions; quiet.",h:"संकोची/गंभीर",e:"She's reserved around new people at first.",c:"dp",s:["quiet","introverted"]},
+{w:"opinionated",p:"adj.",m:"Having strong views and expressing them firmly.",h:"अपने विचारों पर अड़े",e:"He's quite opinionated about politics.",c:"dp",s:["outspoken","assertive"]},
+
+// DESCRIBING SITUATIONS & THINGS
+{w:"hectic",p:"adj.",m:"Full of activity; extremely busy.",h:"अत्यंत व्यस्त",e:"Work has been hectic this whole week.",c:"ds",s:["frantic","busy"]},
+{w:"chaotic",p:"adj.",m:"In a state of complete disorder or confusion.",h:"अव्यवस्थित",e:"The office was chaotic before the deadline.",c:"ds",s:["disorderly","frenzied"]},
+{w:"mundane",p:"adj.",m:"Lacking excitement; very ordinary.",h:"साधारण",e:"I'm stuck doing mundane chores today.",c:"ds",s:["dull","routine"]},
+{w:"overrated",p:"adj.",m:"Praised more than it deserves.",h:"अधिक महत्व दिया गया",e:"Honestly, I think that movie was overrated.",c:"ds",s:["overhyped","overvalued"]},
+{w:"underrated",p:"adj.",m:"Not appreciated as much as it deserves.",h:"कम आंका गया",e:"That restaurant is really underrated for the price.",c:"ds",s:["undervalued","overlooked"]},
+{w:"questionable",p:"adj.",m:"Doubtful or uncertain in quality or truth.",h:"संदिग्ध",e:"His decision-making was a bit questionable there.",c:"ds",s:["dubious","doubtful"]},
+{w:"ridiculous",p:"adj.",m:"Deserving mockery; absurd.",h:"हास्यास्पद",e:"The traffic today was absolutely ridiculous.",c:"ds",s:["absurd","preposterous"]},
+{w:"hilarious",p:"adj.",m:"Extremely funny.",h:"बेहद मज़ेदार",e:"That video was absolutely hilarious.",c:"ds",s:["funny","comical"]},
+{w:"tedious",p:"adj.",m:"Long, slow, and boring.",h:"थकाऊ",e:"Filling out these forms is so tedious.",c:"ds",s:["monotonous","dull"]},
+{w:"refreshing",p:"adj.",m:"Pleasantly new or different; energizing.",h:"ताज़गी भरा",e:"It was refreshing to hear an honest opinion.",c:"ds",s:["invigorating","novel"]},
+{w:"unpredictable",p:"adj.",m:"Not able to be known or foreseen.",h:"अनिश्चित",e:"The weather here is completely unpredictable.",c:"ds",s:["erratic","uncertain"]},
+{w:"inconvenient",p:"adj.",m:"Causing trouble or difficulty.",h:"असुविधाजनक",e:"The timing of the meeting was really inconvenient.",c:"ds",s:["awkward","troublesome"]},
+{w:"convenient",p:"adj.",m:"Fitting in well with one's needs; easy.",h:"सुविधाजनक",e:"This app makes ordering food really convenient.",c:"ds",s:["handy","practical"]},
+{w:"spontaneous",p:"adj.",m:"Done without planning; happening naturally.",h:"सहज/बिना योजना के",e:"We took a spontaneous trip last weekend.",c:"ds",s:["impromptu","unplanned"]},
+{w:"last-minute",p:"adj.",m:"Done or decided very close to a deadline.",h:"आखिरी समय पर",e:"It was a last-minute decision to attend.",c:"ds",s:["eleventh-hour","rushed"]},
+{w:"worthwhile",p:"adj.",m:"Deserving time, money, or effort; valuable.",h:"सार्थक",e:"That course was totally worthwhile.",c:"ds",s:["valuable","rewarding"]},
+{w:"pointless",p:"adj.",m:"Having no purpose or meaning.",h:"निरर्थक",e:"Arguing about it now is pointless.",c:"ds",s:["futile","meaningless"]},
+
+// OPINIONS & SMALL TALK
+{w:"honestly",p:"adv.",m:"Used to emphasize sincerity or truth of a statement.",h:"सच कहूं तो",e:"Honestly, I didn't expect that outcome.",c:"op",s:["frankly","truly"]},
+{w:"frankly",p:"adv.",m:"Speaking in an open, direct manner.",h:"स्पष्ट रूप से",e:"Frankly, I don't think that's a good idea.",c:"op",s:["honestly","candidly"]},
+{w:"apparently",p:"adv.",m:"Based on what seems to be true, though not confirmed.",h:"जाहिर तौर पर",e:"Apparently, the flight got delayed again.",c:"op",s:["seemingly","reportedly"]},
+{w:"essentially",p:"adv.",m:"In basic or fundamental terms.",h:"मूल रूप से",e:"Essentially, we just need more time.",c:"op",s:["basically","fundamentally"]},
+{w:"arguably",p:"adv.",m:"Used to say a statement can be rea
